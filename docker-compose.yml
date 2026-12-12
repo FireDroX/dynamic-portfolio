@@ -1,6 +1,9 @@
 # Déploiement de la prod : `docker compose up -d` (lancé par
 # .github/workflows/deploy.yml) recrée le conteneur.
 # Docker Compose ≥ 2.30 requis (env_file format: raw).
+# En manuel, lancer `COMPOSE_DISABLE_ENV_FILE=1 docker compose ...` (ou
+# l'exporter) : sinon Compose relit .env pour l'interpoler, affiche des
+# avertissements pour tout `$` d'un secret et échoue sur un `${` non fermé.
 #
 # Prérequis : le volume et les deux réseaux existent déjà sur le serveur
 # (créés par l'ancien build.sh) ou sont créés une fois à la main :

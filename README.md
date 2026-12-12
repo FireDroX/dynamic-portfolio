@@ -339,6 +339,7 @@ docker run --env-file .env -p 3000:3000 -v portfolio_projects:/app/projects port
 `docker-compose.yml` décrit le conteneur `portfolio` de l'auteur : image GHCR, port `127.0.0.1:3333`, réseau dédié, réseau interne partagé avec MariaDB, volume `portfolio_projects` et healthcheck. Le volume et les réseaux sont externes et doivent exister (`docker volume create portfolio_projects`, `docker network create network-portfolio`, `docker network create --internal db-portfolio`). Les valeurs se surchargent avec les variables `PORTFOLIO_*`, et le fichier `.env` est lu tel quel (Docker Compose ≥ 2.30). Au premier déploiement Compose, l'ancien conteneur créé par `build.sh` (sans label Compose) est remplacé automatiquement ; les projets uploadés restent dans le volume. À adapter à votre propre infrastructure.
 
 ```bash
+export COMPOSE_DISABLE_ENV_FILE=1  # évite que Compose réinterpole .env (`$` dans un secret)
 docker compose pull && docker compose up -d
 ```
 

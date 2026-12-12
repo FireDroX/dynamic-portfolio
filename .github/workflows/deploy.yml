@@ -59,6 +59,9 @@ jobs:
       # `docker --env-file`: no quote stripping, no `$` interpolation).
       # `docker compose config --quiet` then validates the file without
       # printing any value.
+      # COMPOSE_DISABLE_ENV_FILE=1 stops compose from reading .env a second
+      # time for interpolation: a `$` in a secret would print warnings into
+      # this public log, and an unclosed `${` would break the deploy.
       #
       # The deploy runs detached (setsid + nohup) instead of inside the SSH
       # session: pulling/unpacking the image can saturate the deploy
@@ -76,6 +79,7 @@ jobs:
           ssh deploy-target bash -s <<'EOF'
           set -euo pipefail
           cd ${{ secrets.DEPLOY_PATH }}
+          export COMPOSE_DISABLE_ENV_FILE=1
           git pull
           if ! docker compose version > /dev/null 2>&1; then
             echo "Error: 'docker compose' (Compose v2 plugin) is not installed on the deploy target." >&2
