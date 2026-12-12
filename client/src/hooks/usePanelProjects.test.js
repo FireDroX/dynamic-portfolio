@@ -41,6 +41,62 @@ const renderPanel = async () => {
 };
 
 describe("usePanelProjects", () => {
+  it("exposes the loaded projects without any notice", async () => {
+    const other = { name: "Second", fileName: "probe_two", descriptionFr: "fr2" };
+    routes["/api/panel"] = () => json(200, [PROJECT, other]);
+    const { result, onLogout } = await renderPanel();
+
+    await waitFor(() => expect(result.current.projects).toEqual([PROJECT, other]));
+    expect(result.current.notice).toBeNull();
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it("shows a load error when the project list answers 500", async () => {
+    routes["/api/panel"] = () => json(500, { error: "boom" });
+    const { result, onLogout } = await renderPanel();
+
+    await waitFor(() =>
+      expect(result.current.notice).toEqual({
+        type: "error",
+        text: "panel.loadError",
+      }),
+    );
+    expect(result.current.projects).toEqual([]);
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it("shows a load error when the project list request fails", async () => {
+    routes["/api/panel"] = () => Promise.reject(new TypeError("Failed to fetch"));
+    const { result, onLogout } = await renderPanel();
+
+    await waitFor(() =>
+      expect(result.current.notice).toEqual({
+        type: "error",
+        text: "panel.loadError",
+      }),
+    );
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it("reloads the project list after a successful save", async () => {
+    routes["/api/panel/modify"] = () => json(200, { success: true });
+    const { result } = await renderPanel();
+    await waitFor(() => expect(result.current.projects).toEqual([PROJECT]));
+
+    const updated = { ...PROJECT, descriptionFr: "updated" };
+    routes["/api/panel"] = () => json(200, [updated]);
+    act(() => result.current.changeProject("probe_one", "name", "Renamed"));
+    await act(() => result.current.saveProject(PROJECT));
+
+    const listCalls = fetch.mock.calls.filter(([url]) => url === "/api/panel");
+    expect(listCalls).toHaveLength(2);
+    expect(result.current.projects).toEqual([updated]);
+    expect(result.current.notice).toEqual({
+      type: "success",
+      text: "panel.updated",
+    });
+  });
+
   it("logs out when the project list answers 401", async () => {
     routes["/api/panel"] = () => json(401, { error: "Session expirée" });
     const { onLogout } = await renderPanel();
