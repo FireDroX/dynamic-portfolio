@@ -25,26 +25,40 @@ const usePanelProjects = (onLogout) => {
         credentials: "include",
       });
 
-      if (response.status === 401) {
-        onLogout();
-        return;
-      }
-      if (!response.ok) throw new Error(t("panel.loadError"));
+      if (response.status === 401) return { unauthorized: true };
+      if (!response.ok) return { error: true };
 
-      setProjects(await response.json());
+      return { projects: await response.json() };
     } catch {
-      setNotice({
-        type: "error",
-        text: t("panel.loadError"),
-      });
+      return { error: true };
     }
-  }, [onLogout, t]);
+  }, []);
+
+  const applyProjects = useCallback(
+    (result) => {
+      if (result.unauthorized) {
+        onLogout();
+      } else if (result.error) {
+        setNotice({ type: "error", text: t("panel.loadError") });
+      } else {
+        setProjects(result.projects);
+      }
+    },
+    [onLogout, t],
+  );
 
   useEffect(() => {
     // Initial synchronization with the administration API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProjects();
-  }, [fetchProjects]);
+    let cancelled = false;
+    fetchProjects().then((result) => {
+      if (!cancelled) applyProjects(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchProjects, applyProjects]);
+
+  const refreshProjects = async () => applyProjects(await fetchProjects());
 
   const changeProject = (fileName, field, value) => {
     setEditedProjects((previous) => ({
@@ -139,7 +153,7 @@ const usePanelProjects = (onLogout) => {
         type: "success",
         text: t("panel.updated", { name: project.name }),
       });
-      await fetchProjects();
+      await refreshProjects();
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
@@ -171,7 +185,7 @@ const usePanelProjects = (onLogout) => {
         type: "success",
         text: t("panel.deleted", { name: project.name }),
       });
-      await fetchProjects();
+      await refreshProjects();
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     }
@@ -199,7 +213,7 @@ const usePanelProjects = (onLogout) => {
         type: "success",
         text: t("panel.added"),
       });
-      await fetchProjects();
+      await refreshProjects();
       return true;
     } catch (error) {
       setNotice({ type: "error", text: error.message });
