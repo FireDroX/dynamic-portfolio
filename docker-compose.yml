@@ -1,0 +1,48 @@
+# Équivalent déclaratif de build.sh : `docker compose up -d` recrée le conteneur.
+#
+# Prérequis : le volume et les deux réseaux existent déjà (créés par build.sh,
+# ou une fois à la main) :
+#   docker volume create portfolio_projects
+#   docker network create network-portfolio
+#   docker network create --internal db-portfolio
+#   docker network connect db-portfolio mariadb
+# MariaDB n'est pas géré ici.
+#
+# Variables surchargeables : PORTFOLIO_IMAGE, PORTFOLIO_CONTAINER, PORTFOLIO_PORT,
+# PORTFOLIO_VOLUME, PORTFOLIO_APP_NETWORK, PORTFOLIO_DB_NETWORK.
+
+services:
+  portfolio:
+    image: ${PORTFOLIO_IMAGE:-ghcr.io/firedrox/portfolio-image:latest}
+    container_name: ${PORTFOLIO_CONTAINER:-portfolio}
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${PORTFOLIO_PORT:-3333}:3000"
+    volumes:
+      - portfolio_projects:/app/projects
+    networks:
+      - network-portfolio
+      - db-portfolio
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/projects').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+# external : `docker compose down -v` ne peut pas supprimer les projets uploadés,
+# et les réseaux gardent leurs options (db-portfolio reste interne, utilisé par mariadb).
+volumes:
+  portfolio_projects:
+    external: true
+    name: ${PORTFOLIO_VOLUME:-portfolio_projects}
+
+networks:
+  network-portfolio:
+    external: true
+    name: ${PORTFOLIO_APP_NETWORK:-network-portfolio}
+  db-portfolio:
+    external: true
+    name: ${PORTFOLIO_DB_NETWORK:-db-portfolio}
