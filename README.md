@@ -333,10 +333,15 @@ docker run --env-file .env -p 3000:3000 -v portfolio_projects:/app/projects port
 ### Intégration continue
 
 - **CI** (`.github/workflows/ci.yml`), sur chaque PR et chaque push vers `main` ou `dev` : lint du client, tests backend, tests frontend. Sur `main`, l'image est ensuite construite et publiée sur `ghcr.io/firedrox/portfolio-image` (tags `latest` et SHA).
-- **Deploy** (`.github/workflows/deploy.yml`), après une CI réussie sur `main` : connexion SSH au serveur à travers un tunnel Cloudflare, `git pull`, puis lancement de `build.sh`.
+- **Deploy** (`.github/workflows/deploy.yml`), après une CI réussie sur `main` : connexion SSH au serveur à travers un tunnel Cloudflare, `git pull`, vérification de Docker Compose (≥ 2.30), puis déploiement détaché avec `docker compose` (pull de l'image avec 5 tentatives, `up -d`, nettoyage des anciennes images).
 - **Dependabot** suit les dépendances npm (racine et `client/`), les versions des actions GitHub et l'image de base Docker.
 
-`build.sh` est le script de déploiement de l'auteur : il récupère l'image GHCR, recrée le conteneur `portfolio` (port `127.0.0.1:3333`, réseau dédié, réseau interne partagé avec MariaDB, volume des projets) et nettoie les anciennes images. Il est à adapter à votre propre infrastructure.
+`docker-compose.yml` décrit le conteneur `portfolio` de l'auteur : image GHCR, port `127.0.0.1:3333`, réseau dédié, réseau interne partagé avec MariaDB, volume `portfolio_projects` et healthcheck. Le volume et les réseaux sont externes et doivent exister (`docker volume create portfolio_projects`, `docker network create network-portfolio`, `docker network create --internal db-portfolio`). Les valeurs se surchargent avec les variables `PORTFOLIO_*`, et le fichier `.env` est lu tel quel (Docker Compose ≥ 2.30). Au premier déploiement Compose, l'ancien conteneur créé par `build.sh` (sans label Compose) est remplacé automatiquement ; les projets uploadés restent dans le volume. À adapter à votre propre infrastructure.
+
+```bash
+export COMPOSE_DISABLE_ENV_FILE=1  # évite que Compose réinterpole .env (`$` dans un secret)
+docker compose pull && docker compose up -d
+```
 
 ### Image Open Graph statique
 
@@ -375,7 +380,7 @@ npm run generate:og
 │       ├── locales/       Traductions FR/EN
 │       └── styles/        Tokens et styles de base
 ├── Dockerfile
-└── build.sh               Déploiement personnel (à adapter)
+└── docker-compose.yml     Déploiement personnel (à adapter)
 ```
 
 ---

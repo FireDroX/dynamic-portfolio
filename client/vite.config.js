@@ -13,7 +13,7 @@ const devHtmlDefaults = {
 
 export default defineConfig(({ command }) => ({
   plugins: [
-    react(),
+    react({ compiler: true }),
     command === "serve" && {
       name: "development-seo-defaults",
       transformIndexHtml(html) {

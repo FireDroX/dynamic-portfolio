@@ -25,7 +25,7 @@ const buildSpec = (t) => ({
 });
 
 const PortfolioDiagram = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const ref = useRef(null);
 
   useEffect(() => {
@@ -47,9 +47,8 @@ const PortfolioDiagram = () => {
       cancelled = true;
       if (diagram) diagram.destroy();
     };
-    // Redrawn when the language changes: the labels are baked into the SVG.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i18n.resolvedLanguage]);
+    // `t` changes identity with the language: the labels are baked into the SVG, so redraw.
+  }, [t]);
 
   return <div ref={ref} className="dg" />;
 };
