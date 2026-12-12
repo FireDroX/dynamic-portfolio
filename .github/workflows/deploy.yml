@@ -46,36 +46,74 @@ jobs:
             ServerAliveCountMax 8
           EOF
 
-      # build.sh (repo root) pulls ghcr.io/firedrox/portfolio-image:latest
-      # and recreates the `portfolio` container with it — see that file
-      # for the exact docker run flags (network, volume, port, env-file).
-      # `git pull` first so the server always runs the build.sh version
-      # committed on main; `chmod +x` in case the exec bit was lost (git
-      # only preserves the mode it tracked at checkout/clone time).
+      # The server `git pull`s, then deploys from docker-compose.yml (repo
+      # root): pull ghcr.io/firedrox/portfolio-image:latest and recreate
+      # the `portfolio` container with `docker compose up -d`.
       # DEPLOY_PATH is intentionally unquoted below so a leading `~` in
       # it still expands remotely (quoted, bash treats `~` as a literal
       # char).
       #
-      # build.sh runs detached (setsid + nohup) instead of inside the SSH
+      # Foreground pre-checks fail the step right away if `docker compose`
+      # is missing or older than 2.30 (needed for `env_file` with
+      # `format: raw`, which reads .env literally like the old
+      # `docker --env-file`: no quote stripping, no `$` interpolation).
+      # `docker compose config --quiet` then validates the file without
+      # printing any value.
+      #
+      # The deploy runs detached (setsid + nohup) instead of inside the SSH
       # session: pulling/unpacking the image can saturate the deploy
       # target's CPU long enough for the Cloudflare Tunnel to drop the
-      # connection, and a dropped session used to SIGHUP build.sh midway.
+      # connection, and a dropped session used to SIGHUP the deploy midway.
       # Its output goes to deploy.log and its exit code to .deploy-exit,
       # which the next step polls for.
-      - name: git pull && start ./build.sh
+      #
+      # One-time migration: a `portfolio` container without the
+      # `com.docker.compose.project` label was created by the old build.sh
+      # and is removed right before `up`. The volume and networks are
+      # external in the compose file, so they are never removed.
+      - name: git pull && start docker compose deploy
         run: |
           ssh deploy-target bash -s <<'EOF'
           set -euo pipefail
           cd ${{ secrets.DEPLOY_PATH }}
           git pull
-          chmod +x build.sh
+          if ! docker compose version > /dev/null 2>&1; then
+            echo "Error: 'docker compose' (Compose v2 plugin) is not installed on the deploy target." >&2
+            exit 1
+          fi
+          compose_version=$(docker compose version --short)
+          compose_version=${compose_version#v}
+          if [ "$(printf '%s\n' 2.30.0 "${compose_version}" | sort -V | head -n 1)" != 2.30.0 ]; then
+            echo "Error: docker compose ${compose_version} < 2.30, which is required for env_file format: raw." >&2
+            exit 1
+          fi
+          docker compose config --quiet
           rm -f .deploy-exit
-          nohup setsid bash -c './build.sh > deploy.log 2>&1; echo $? > .deploy-exit' < /dev/null > /dev/null 2>&1 &
+          nohup setsid bash -c '(
+            set -eu
+            docker logout ghcr.io > /dev/null 2>&1 || true
+            for attempt in 1 2 3 4 5; do
+              if docker compose pull; then break; fi
+              if [ "${attempt}" -eq 5 ]; then
+                echo "Error: pull failed after 5 attempts, current container kept." >&2
+                exit 1
+              fi
+              echo "Pull failed (attempt ${attempt}/5), retrying in $((attempt * 10))s..." >&2
+              sleep $((attempt * 10))
+            done
+            if [ -n "$(docker ps -aq --filter name=^portfolio$)" ] && [ -z "$(docker ps -aq --filter name=^portfolio$ --filter label=com.docker.compose.project)" ]; then
+              echo "Removing the legacy build.sh container..."
+              docker rm -f portfolio
+            fi
+            docker compose up -d
+            docker image prune -f
+            docker compose logs --tail 50
+          ) > deploy.log 2>&1; echo $? > .deploy-exit' < /dev/null > /dev/null 2>&1 &
           EOF
 
       # Reconnects on every attempt, so a connection lost while the
       # target is busy unpacking just means "try again in 10s".
-      - name: Wait for build.sh
+      - name: Wait for the deploy
         run: |
           for attempt in $(seq 1 60); do
             sleep 10
@@ -88,5 +126,5 @@ jobs:
               exit "${code}"
             fi
           done
-          echo "build.sh still running after 10 minutes." >&2
+          echo "Deploy still running after 10 minutes." >&2
           exit 1

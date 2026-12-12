@@ -1,7 +1,9 @@
-# Équivalent déclaratif de build.sh : `docker compose up -d` recrée le conteneur.
+# Déploiement de la prod : `docker compose up -d` (lancé par
+# .github/workflows/deploy.yml) recrée le conteneur.
+# Docker Compose ≥ 2.30 requis (env_file format: raw).
 #
-# Prérequis : le volume et les deux réseaux existent déjà (créés par build.sh,
-# ou une fois à la main) :
+# Prérequis : le volume et les deux réseaux existent déjà sur le serveur
+# (créés par l'ancien build.sh) ou sont créés une fois à la main :
 #   docker volume create portfolio_projects
 #   docker network create network-portfolio
 #   docker network create --internal db-portfolio
@@ -17,7 +19,11 @@ services:
     container_name: ${PORTFOLIO_CONTAINER:-portfolio}
     init: true
     restart: unless-stopped
-    env_file: .env
+    # `format: raw` lit .env tel quel comme `docker --env-file` (guillemets
+    # gardés, `$` non interprétés) ; nécessite Docker Compose ≥ 2.30.
+    env_file:
+      - path: .env
+        format: raw
     ports:
       - "127.0.0.1:${PORTFOLIO_PORT:-3333}:3000"
     volumes:
