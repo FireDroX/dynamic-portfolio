@@ -1,0 +1,6 @@
+overrides:
+  minimatch: ^11.0.7
+
+# Scripts d'installation autorisés (pnpm les bloque par défaut).
+allowBuilds:
+  fsevents: false

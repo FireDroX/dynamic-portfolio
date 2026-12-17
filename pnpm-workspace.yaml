@@ -1,0 +1,13 @@
+catalog:
+  mysql2: ^3.27.0
+
+overrides:
+  # express-mysql-session épingle une vieille version de mysql2 : on lui impose
+  # celle du projet.
+  mysql2: "catalog:"
+  minimatch: ^11.0.7
+
+# Scripts d'installation autorisés (pnpm les bloque par défaut).
+allowBuilds:
+  canvas: true # télécharge ou compile le binaire natif
+  fsevents: false
