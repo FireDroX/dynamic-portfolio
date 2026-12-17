@@ -8,8 +8,8 @@ Le backend doit tourner sur le port `3000`. Vite transmet automatiquement les
 requêtes `/api`, `/og-image` et `/sitemap.xml` vers celui-ci.
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 L'application est alors disponible sur `http://localhost:5173`.
@@ -17,8 +17,8 @@ L'application est alors disponible sur `http://localhost:5173`.
 ## Commandes
 
 ```bash
-npm run dev      # serveur de développement Vite
-npm run build    # build de production dans client/build
-npm run preview  # prévisualisation du build Vite
-npm run lint     # analyse ESLint
+pnpm dev      # serveur de développement Vite
+pnpm build    # build de production dans client/build
+pnpm preview  # prévisualisation du build Vite
+pnpm lint     # analyse ESLint
 ```
