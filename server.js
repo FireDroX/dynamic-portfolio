@@ -211,7 +211,13 @@ sessionStore
   .onReady()
   .then(() => ensureProjectsSchema(db))
   .then(() => {
-    app.listen(PORT, () => {
+    // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback. Exit
+    // explicitly: the MySQL pool would otherwise keep the process alive.
+    app.listen(PORT, (error) => {
+      if (error) {
+        console.error(`Impossible d'écouter sur le port ${PORT} :`, error.message);
+        process.exit(1);
+      }
       console.log(`Running on port ${PORT}`);
     });
   })
