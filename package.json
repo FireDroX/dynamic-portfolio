@@ -23,7 +23,7 @@
     "express-mysql-session": "^3.0.3",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
-    "mysql2": "^3.24.6",
+    "mysql2": "catalog:",
     "simple-icons": "^16.39.0",
     "unzipper": "^0.12.5"
   },
@@ -31,8 +31,5 @@
     "nodemon": "^3.1.14",
     "vitest": "^5.1.2"
   },
-  "overrides": {
-    "mysql2": "$mysql2",
-    "minimatch": "^11.0.7"
-  }
+  "packageManager": "pnpm@12.26.0"
 }

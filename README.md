@@ -142,7 +142,7 @@ Au démarrage, le serveur refuse de se lancer sans `PANEL_PASSWORD` ni `SESSION_
 
 ### Prérequis
 
-- Node.js 22 et npm
+- Node.js 22 et [pnpm](https://pnpm.io/installation) 12 (version exacte dans `packageManager`)
 - Un serveur MySQL ou MariaDB
 - `canvas` s'installe avec des binaires précompilés sur les plateformes courantes. À défaut, il faut les bibliothèques Cairo, Pango, libjpeg et giflib (voir le `Dockerfile` pour la liste Debian).
 
@@ -152,8 +152,8 @@ Au démarrage, le serveur refuse de se lancer sans `PANEL_PASSWORD` ni `SESSION_
 git clone https://github.com/FireDroX/dynamic-portfolio.git
 cd dynamic-portfolio
 
-npm install
-cd client && npm install && cd ..
+pnpm install
+cd client && pnpm install && cd ..
 
 cp .env.example .env   # puis remplacer les valeurs d'exemple
 ```
@@ -166,13 +166,13 @@ Deux terminaux :
 
 ```bash
 # Backend, sur :3000
-npm run dev
+pnpm dev
 ```
 
 ```bash
 # Frontend, sur :5173
 cd client
-npm start
+pnpm start
 ```
 
 Ouvrir `http://localhost:5173`. Vite transmet `/api`, `/og-image` et `/sitemap.xml` au backend.
@@ -182,8 +182,8 @@ Ouvrir `http://localhost:5173`. Vite transmet `/api`, `/og-image` et `/sitemap.x
 ### Production locale
 
 ```bash
-cd client && npm run build && cd ..
-npm start
+cd client && pnpm build && cd ..
+pnpm start
 ```
 
 Le site complet est alors servi sur `http://localhost:3000`.
@@ -314,9 +314,9 @@ Toutes les réponses sont en JSON sauf mention contraire. « Auth » signifie qu
 ## Tests et qualité
 
 ```bash
-npm test                  # backend : Vitest, tests dans test/
-cd client && npm test     # frontend : Vitest + Testing Library, tests à côté des fichiers (*.test.jsx)
-cd client && npm run lint # ESLint
+pnpm test                 # backend : Vitest, tests dans test/
+cd client && pnpm test    # frontend : Vitest + Testing Library, tests à côté des fichiers (*.test.jsx)
+cd client && pnpm lint    # ESLint
 ```
 
 ---
@@ -348,7 +348,7 @@ docker compose pull && docker compose up -d
 `client/public/preview.png` sert d'image de repli quand le rendu dynamique échoue. Pour la régénérer à partir des projets en base :
 
 ```bash
-npm run generate:og
+pnpm generate:og
 ```
 
 ---
@@ -389,7 +389,7 @@ npm run generate:og
 
 1. Forker le dépôt.
 2. Créer une branche depuis `dev`.
-3. Vérifier `npm test` à la racine, puis `npm test` et `npm run lint` dans `client/`.
+3. Vérifier `pnpm test` à la racine, puis `pnpm test` et `pnpm lint` dans `client/`.
 4. Ouvrir une pull request vers `dev`.
 
 ## Auteur
