@@ -1,0 +1,53 @@
+name: Image scan
+
+# Scans the published image (Debian packages and node_modules) with Trivy.
+# It only reports to the Security tab and never blocks a deploy: a CVE
+# published overnight must not prevent shipping a fix.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '53 4 * * 1'
+  # The triggers above only work from main: this one tests changes to this
+  # file (Dependabot bumps included) before they get there.
+  pull_request:
+    paths: ['.github/workflows/image-scan.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    name: trivy
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      # Pinned by SHA: the tags of this action were hijacked in March 2026
+      # (GHSA-69fq-xp46-6x23).
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: ghcr.io/firedrox/portfolio-image:latest
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-results.sarif
+
+      # Skipped on a PR: the published image is not what the PR changes.
+      - name: Upload results to the Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-image
