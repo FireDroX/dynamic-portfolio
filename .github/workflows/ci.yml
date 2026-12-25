@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -5,6 +6,9 @@ on:
     branches: [main, dev]
   push:
     branches: [main, dev]
+
+permissions:
+  contents: read
 
 env:
   NODE_VERSION: '22'
@@ -61,9 +65,43 @@ jobs:
       - run: pnpm test
         working-directory: client
 
+  codeql:
+    name: CodeQL security analysis (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+
   build-and-push-image:
     name: build-and-push-image
-    needs: [lint-client, test-backend, test-frontend]
+    needs: [lint-client, test-backend, test-frontend, codeql]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -82,9 +120,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # docker/metadata-action lowercases the image ref for us — GHCR
-      # rejects uppercase, and github.repository_owner carries this
-      # repo's actual (mixed-case) owner.
       - name: Extract metadata (tags, labels)
         id: meta
         uses: docker/metadata-action@v6
@@ -94,16 +129,9 @@ jobs:
             type=raw,value=latest
             type=sha,format=long
 
-      # The gha cache driver needs a buildx builder (the default `docker`
-      # driver can't export a cache).
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Single Dockerfile at the repo root builds the client (vite build)
-      # and the Express backend into one runtime image — see Dockerfile.
-      # The layer cache keeps unchanged layers (apt libs, node_modules)
-      # byte-identical between builds, so the deploy target only pulls
-      # the layers that actually changed instead of ~25MB+ every time.
       - name: Build and push portfolio-image
         uses: docker/build-push-action@v7
         with:
