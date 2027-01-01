@@ -223,8 +223,8 @@ importers:
         specifier: ^3.27.0
         version: 3.27.0(@types/node@26.0.1)
       simple-icons:
-        specifier: ^16.39.0
-        version: 16.39.0
+        specifier: ^16.42.0
+        version: 16.42.0
       unzipper:
         specifier: ^0.12.5
         version: 0.12.5
@@ -1076,8 +1076,8 @@ packages:
   simple-get@4.0.1:
     resolution: {integrity: sha512-brv7p5WgH0jmQJr1ZDDfKDOSeWWg+OVypG99A/5vYGPqJ6pxiaHLy8nxtFjBA7oMa01ebA9gfh1uMCFqOuXxvA==}
 
-  simple-icons@16.39.0:
-    resolution: {integrity: sha512-LHSABBcOUtTnBTclT0cNigYQkcYrJQONMD3E3FTIfkg3i2BOH7y8U8dYJapwxODMLgK5QRNlmKGzLZF1gLE6mQ==}
+  simple-icons@16.42.0:
+    resolution: {integrity: sha512-GhPr3w9sJV0Wi8zf/AKqy3or4MD1JB5V1q3EppENndNs642JYj04eqGXTFDziFTGmcJUVNQ/ylszEjbjceFn5w==}
     engines: {node: '>=0.12.18'}
 
   simple-update-notifier@2.0.0:
@@ -2094,7 +2094,7 @@ snapshots:
       once: 1.4.0
       simple-concat: 1.0.1
 
-  simple-icons@16.39.0: {}
+  simple-icons@16.42.0: {}
 
   simple-update-notifier@2.0.0:
     dependencies:
