@@ -24,7 +24,7 @@
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "mysql2": "catalog:",
-    "simple-icons": "^16.39.0",
+    "simple-icons": "^16.42.0",
     "unzipper": "^0.12.5"
   },
   "devDependencies": {
