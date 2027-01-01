@@ -189,8 +189,8 @@ importers:
   .:
     dependencies:
       '@fontsource-variable/urbanist':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/dm-mono':
         specifier: ^5.3.0
         version: 5.3.0
@@ -392,8 +392,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/urbanist@5.3.0':
-    resolution: {integrity: sha512-riHbcRgoOhEdCwVw3n3R1JLEwvRD1N9GlXtBcwl/UJ2KabfyDBuryE2Yq10308QJgbXw3F/IFF+VoMuuqwVfIA==}
+  '@fontsource-variable/urbanist@6.0.1':
+    resolution: {integrity: sha512-0yk2E5dDh59G9CRRv3746qOg73TR+7/HPtl3f3eOtU4gjUAZDIQjRLaUfysFrQN7JHUyFteiCNurOtXZ4X9gPA==}
 
   '@fontsource/dm-mono@5.3.0':
     resolution: {integrity: sha512-OINjI8C1S/wpchhQxl7njZdMn4+hnDCpQ4YtvvOpKNARo+0J8O1x1IcrChxNjHOhfVv1by8C/FQoy3hXK+C1Ug==}
@@ -1723,7 +1723,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/urbanist@5.3.0': {}
+  '@fontsource-variable/urbanist@6.0.1': {}
 
   '@fontsource/dm-mono@5.3.0': {}
 
